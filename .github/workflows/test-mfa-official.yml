@@ -1,3 +1,4 @@
+# Isolated compatibility test only; do not merge without local validation.
 name: test-mfa-official
 
 on:
