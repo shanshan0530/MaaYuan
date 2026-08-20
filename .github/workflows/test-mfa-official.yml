@@ -1,0 +1,56 @@
+# Isolated compatibility test only; do not merge without local validation.
+name: test-mfa-official
+
+on:
+  push:
+    branches:
+      - test/mfa-official-latest
+    paths:
+      - ".github/workflows/test-mfa-official.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/test-mfa-official.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup embedded Python
+        shell: bash
+        run: |
+          python tools/ci/setup_embed_python.py
+
+      - name: Install MaaYuan resources
+        shell: bash
+        run: |
+          ./install/python/python.exe ./install4release.py test-mfa-official
+
+      - name: Download official MFAAvalonia
+        uses: robinraju/release-downloader@v1
+        with:
+          repository: MaaXYZ/MFAAvalonia
+          fileName: "MFAAvalonia-*-win-x64.zip"
+          latest: true
+          out-file-path: "MFAAvalonia"
+          extract: true
+
+      - name: Assemble test package
+        shell: bash
+        run: |
+          rm -rf MFAAvalonia/resource/base/model || true
+          find MFAAvalonia -name "MFAAvalonia-*.zip" -type f -delete || true
+          cp -r MFAAvalonia/* install
+
+      - name: Upload test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaaYuan-test-official-MFA-win-x64
+          path: install
